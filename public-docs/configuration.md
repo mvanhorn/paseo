@@ -96,7 +96,7 @@ Set `daemon.appendSystemPrompt` in `config.json` to request additional system in
 }
 ```
 
-Delivery depends on the provider adapter. Paseo's ACP adapter cannot apply `daemon.appendSystemPrompt` or per-agent `systemPrompt`, including instructions supplied by plugin hooks. This applies to custom providers using `extends: "acp"` and built-in providers that use the ACP adapter. These instructions do not reach the provider through Paseo. Use a provider with a supported instruction channel or configure instructions through the agent's own supported mechanism.
+Delivery depends on the provider adapter. Paseo's ACP adapter cannot apply `daemon.appendSystemPrompt`, per-agent `systemPrompt`, or instructions that plugins supply through `agent.open.before` and its `appendSystemPrompt` field. This applies to custom providers using `extends: "acp"` and built-in providers that use the ACP adapter. These instructions do not reach the provider through Paseo. Use a provider with a supported instruction channel or configure instructions through the agent's own supported mechanism.
 
 When nonblank instructions are configured, the ACP adapter logs one warning per interactive session opening, including resume. The warning identifies the provider and affected fields without logging instruction text. History-only sessions do not warn.
 

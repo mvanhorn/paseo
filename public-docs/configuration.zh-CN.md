@@ -94,7 +94,7 @@ Agent Provider，包括 Paseo 自带的一等 Provider 和你在 `agents.provide
 }
 ```
 
-指令能否传递取决于 Provider 适配器。Paseo 的 ACP 适配器无法应用 `daemon.appendSystemPrompt` 或单个 Agent 的 `systemPrompt`，包括插件钩子提供的指令。这一限制适用于使用 `extends: "acp"` 的自定义 Provider，也适用于使用 ACP 适配器的内置 Provider。这些指令不会通过 Paseo 传递给 Provider。请使用支持指令传递的 Provider，或通过 Agent 自身支持的机制配置指令。
+指令能否传递取决于 Provider 适配器。Paseo 的 ACP 适配器无法应用 `daemon.appendSystemPrompt`、单个 Agent 的 `systemPrompt`，或插件通过 `agent.open.before` 钩子的 `appendSystemPrompt` 字段提供的指令。这一限制适用于使用 `extends: "acp"` 的自定义 Provider，也适用于使用 ACP 适配器的内置 Provider。这些指令不会通过 Paseo 传递给 Provider。请使用支持指令传递的 Provider，或通过 Agent 自身支持的机制配置指令。
 
 配置了非空白指令时，ACP 适配器会在每次打开交互式会话时记录一条警告，恢复会话时也一样。警告会标明 Provider 和受影响的字段，不会记录指令内容。仅用于读取历史记录的会话不会触发警告。
 

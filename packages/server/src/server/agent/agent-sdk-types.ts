@@ -677,6 +677,8 @@ export interface AgentCreateSessionOptions {
    * Providers that validate against runtime-advertised models must accept these.
    */
   configuredModelIds?: readonly string[];
+  /** Configured provider id when it differs from the underlying adapter's id. */
+  configuredProviderId?: AgentProvider;
 }
 
 /** What a resumed session is for: driving the agent, or reading what it already did. */
@@ -688,6 +690,8 @@ export interface AgentResumeSessionOptions {
   purpose?: AgentResumePurpose;
   /** See AgentCreateSessionOptions.configuredModelIds. */
   configuredModelIds?: readonly string[];
+  /** See AgentCreateSessionOptions.configuredProviderId. */
+  configuredProviderId?: AgentProvider;
 }
 
 /**

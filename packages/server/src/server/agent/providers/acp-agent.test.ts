@@ -3105,6 +3105,22 @@ describe("ACPAgentSession", () => {
       expectedFields: [["systemPrompt", "daemon.appendSystemPrompt"]],
     },
     {
+      name: "plugin instructions only",
+      prompts: { pluginAppendSystemPrompt: [" \n ", "  private-plugin-sentinel  "] },
+      expectedFields: [["agent.open.before.appendSystemPrompt"]],
+    },
+    {
+      name: "all instruction sources",
+      prompts: {
+        systemPrompt: "private-system-sentinel",
+        daemonAppendSystemPrompt: "Always answer in haiku.",
+        pluginAppendSystemPrompt: ["private-plugin-sentinel"],
+      },
+      expectedFields: [
+        ["systemPrompt", "daemon.appendSystemPrompt", "agent.open.before.appendSystemPrompt"],
+      ],
+    },
+    {
       name: "blank per-agent instructions",
       prompts: { systemPrompt: " \n ", daemonAppendSystemPrompt: "Always answer in haiku." },
       expectedFields: [["daemon.appendSystemPrompt"]],
@@ -3126,7 +3142,11 @@ describe("ACPAgentSession", () => {
     },
     {
       name: "whitespace-only instructions",
-      prompts: { systemPrompt: " \t ", daemonAppendSystemPrompt: "\n \t" },
+      prompts: {
+        systemPrompt: " \t ",
+        daemonAppendSystemPrompt: "\n \t",
+        pluginAppendSystemPrompt: ["", " \n "],
+      },
       expectedFields: [],
     },
     {
@@ -3143,6 +3163,7 @@ describe("ACPAgentSession", () => {
       prompts: {
         systemPrompt: "private-system-sentinel",
         daemonAppendSystemPrompt: "Always answer in haiku.",
+        pluginAppendSystemPrompt: ["private-plugin-sentinel"],
       },
       resumePurpose: "history" as const,
       expectedFields: [],
@@ -3205,6 +3226,7 @@ describe("ACPAgentSession", () => {
       expect(output).not.toContain("Always answer in haiku.");
       expect(output).not.toContain("private-system-sentinel");
       expect(output).not.toContain("private-multiline-sentinel");
+      expect(output).not.toContain("private-plugin-sentinel");
       expect(output).not.toContain("private-config-sentinel");
       expect(output).not.toContain("private-env-sentinel");
     },
@@ -5488,6 +5510,32 @@ describe("custom ACP provider with configured models", () => {
     session = await client.createSession({ provider: "permissive", cwd: dir, model });
     return session;
   }
+
+  test("identifies the configured custom ACP provider in create and resume warnings", async () => {
+    const records: Record<string, unknown>[] = [];
+    const logger = pino({ level: "warn" }, { write: (record) => records.push(JSON.parse(record)) });
+    const client = buildRegistry({}).permissive.createClient(logger);
+    const config = {
+      provider: "permissive",
+      cwd: dir,
+      daemonAppendSystemPrompt: "private-daemon-instructions",
+    };
+    session = await client.createSession(config);
+    await session.close();
+    session = await client.resumeSession(
+      { provider: "permissive", sessionId: "permissive-session" },
+      config,
+    );
+
+    const warnings = records.filter(
+      (record) =>
+        typeof record.msg === "string" && record.msg.includes("cannot apply system instructions"),
+    );
+    expect(warnings.map((record) => record.configuredProviderId)).toEqual([
+      "permissive",
+      "permissive",
+    ]);
+  });
 
   test("runs on a model added through additionalModels that the agent does not advertise", async () => {
     const registry = buildRegistry({

@@ -65,7 +65,6 @@ import {
 } from "@agentclientprotocol/sdk";
 import type { Logger } from "pino";
 import { z } from "zod";
-import { composeSystemPromptParts } from "../system-prompt.js";
 
 import {
   getAgentStreamEventTurnId,
@@ -547,6 +546,7 @@ interface ACPAgentSessionOptions {
   handle?: AgentPersistenceHandle;
   resumePurpose?: AgentResumePurpose;
   configuredModelIds?: readonly string[];
+  configuredProviderId?: string;
   agentId?: string;
   launchEnv?: Record<string, string>;
   waitForInitialCommands?: boolean;
@@ -1149,6 +1149,7 @@ export class ACPAgentClient implements AgentClient {
             providerOptions.supportsMcpServers ?? this.capabilities.supportsMcpServers,
         },
         configuredModelIds: options?.configuredModelIds,
+        configuredProviderId: options?.configuredProviderId,
         agentId: launchContext?.agentId,
         launchEnv: launchContext?.env,
         extensionCommandsParser: this.extensionCommandsParser,
@@ -1209,6 +1210,7 @@ export class ACPAgentClient implements AgentClient {
       handle,
       resumePurpose: options?.purpose,
       configuredModelIds: options?.configuredModelIds,
+      configuredProviderId: options?.configuredProviderId,
       agentId: launchContext?.agentId,
       launchEnv: launchContext?.env,
       extensionCommandsParser: this.extensionCommandsParser,
@@ -1943,10 +1945,7 @@ export class ACPAgentSession implements AgentSession, ACPClient {
     this.initialHandle = options.handle;
     this.resumePurpose = options.resumePurpose ?? "interactive";
     this.config = { ...config, provider: options.provider };
-    if (
-      this.resumePurpose === "interactive" &&
-      composeSystemPromptParts(config.systemPrompt, config.daemonAppendSystemPrompt)
-    ) {
+    if (this.resumePurpose === "interactive") {
       const unsupportedFields: string[] = [];
       if (config.systemPrompt?.trim()) {
         unsupportedFields.push("systemPrompt");
@@ -1954,10 +1953,15 @@ export class ACPAgentSession implements AgentSession, ACPClient {
       if (config.daemonAppendSystemPrompt?.trim()) {
         unsupportedFields.push("daemon.appendSystemPrompt");
       }
-      this.logger.warn(
-        { unsupportedFields },
-        "ACP adapter cannot apply system instructions from the configured fields; these instructions will not reach this provider through Paseo. Use a provider with a supported instruction channel or configure instructions through the agent's own supported mechanism.",
-      );
+      if (config.pluginAppendSystemPrompt?.some((part) => part.trim())) {
+        unsupportedFields.push("agent.open.before.appendSystemPrompt");
+      }
+      if (unsupportedFields.length > 0) {
+        this.logger.warn(
+          { configuredProviderId: options.configuredProviderId, unsupportedFields },
+          "ACP adapter cannot apply system instructions from the configured fields; these instructions will not reach this provider through Paseo. Use a provider with a supported instruction channel or configure instructions through the agent's own supported mechanism.",
+        );
+      }
     }
     this.currentMode = config.modeId ?? null;
     this.currentModel = config.model ?? null;

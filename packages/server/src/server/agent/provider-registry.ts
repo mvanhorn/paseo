@@ -503,6 +503,7 @@ function wrapClientProvider(
   const archiveNativeSession = inner.archiveNativeSession?.bind(inner);
   const unarchiveNativeSession = inner.unarchiveNativeSession?.bind(inner);
   const configuredModelIds = [...profileModels, ...additionalModels].map((model) => model.id);
+  const configuredProviderId = provider === inner.provider ? undefined : provider;
   // Converted where it is used, so a malformed configured default fails the call that reads it
   // rather than the registry that holds every provider.
   const configuredDefaults = () =>
@@ -526,7 +527,7 @@ function wrapClientProvider(
             providerOptions: withDefaults(config.providerOptions),
           },
           launchContext,
-          { ...options, configuredModelIds },
+          { ...options, configuredModelIds, configuredProviderId },
         ),
       ),
     resumeSession: async (handle, overrides, launchContext, options) =>
@@ -543,7 +544,7 @@ function wrapClientProvider(
             providerOptions: withDefaults(overrides?.providerOptions),
           },
           launchContext,
-          { ...options, configuredModelIds },
+          { ...options, configuredModelIds, configuredProviderId },
         ),
       ),
     fetchCatalog: async (options, context) => {
